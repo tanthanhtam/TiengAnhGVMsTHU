@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D English Exam Hall - 5 Phòng Thi Trực Tuyến</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #1e293b;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 1;
+    }
+
+
+    /* Màn hình chào khi vừa mở liên kết */
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(15,23,42,0.25), rgba(15,23,42,0.72)),
+                  url("image_84a200.jpg") center center / cover no-repeat;
+    }
+    .welcome-content {
+      width: min(92vw, 520px);
+      padding: 30px 22px;
+      text-align: center;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.55);
+      border-radius: 20px;
+      background: rgba(15,23,42,0.48);
+      backdrop-filter: blur(5px);
+      box-shadow: 0 14px 38px rgba(0,0,0,0.3);
+    }
+    .welcome-content h1 {
+      margin: 0 0 12px;
+      font-size: clamp(25px, 5vw, 38px);
+      line-height: 1.2;
+      color: #fff;
+    }
+    .welcome-content p {
+      margin: 0 0 24px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #f8fafc;
+    }
+    #welcome-enter-btn {
+      width: min(100%, 230px);
+      padding: 14px 24px;
+      border: 0;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.25);
+    }
+    #welcome-enter-btn:active { transform: scale(0.98); }
+
+    /* Overlay Chung */
+    .overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 25;
+      padding: 14px;
+    }
+
+    /* Hình nền sử dụng ảnh gốc, giữ tỷ lệ cân đối trên điện thoại & máy tính */
+    #register-modal.overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: linear-gradient(180deg, #dbeafe 0%, #fef9c3 55%, #e2e8f0 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    /* Lớp ảnh nền giữ tỷ lệ tự nhiên, không bị kéo giãn méo hình */
+    .register-bg-photo {
+      position: absolute;
+      inset: 0;
+      background-image: url("image_84a200.jpg");
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: cover;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Trên màn hình ngang (máy tính): giữ ảnh gốc nguyên vẹn ở giữa, thêm lớp mờ nhẹ hai bên để đẹp và không méo */
+    @media (orientation: landscape) and (min-width: 700px) {
+      .register-bg-photo {
+        background-size: contain;
+        filter: drop-shadow(0 12px 28px rgba(15, 23, 42, 0.18));
+      }
+      .register-bg-blur-side {
+        position: absolute;
+        inset: -24px;
+        background-image: url("image_84a200.jpg");
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-size: cover;
+        filter: blur(18px) brightness(1.04) saturate(0.95);
+        transform: scale(1.06);
+        z-index: 0;
+        pointer-events: none;
+      }
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      width: 100%;
+      max-width: 430px;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    h2 { margin: 0 0 6px 0; font-size: 20px; color: #0f172a; text-align: center; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="tel"], input[type="date"] {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background: rgba(248, 250, 252, 0.95);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    input:focus { border-color: #2563eb; outline: none; background: #fff; }
+
+    .gender-select { display: flex; gap: 10px; margin-bottom: 16px; }
+    .gender-btn {
+      flex: 1; padding: 11px; border: 2px solid #cbd5e1;
+      border-radius: 10px; background: rgba(248, 250, 252, 0.95);
+      font-size: 15px; font-weight: bold; cursor: pointer; text-align: center;
+    }
+    .gender-btn.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+
+    .btn-primary {
+      width: 100%; padding: 13px; background: #2563eb; color: #fff;
+      border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    .btn-success { background: #16a34a; }
+    .btn-danger { background: #dc2626; }
+
+    /* HUD Trên Cùng */
+    #hud-bar {
+      position: fixed;
+      top: 10px; left: 10px; right: 10px;
+      z-index: 12; display: none;
+      justify-content: space-between; align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.96);
+      padding: 9px 12px; border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    }
+    #hud-info {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .hud-sub-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .hud-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .hud-btn {
+      padding: 7px 10px; background: #475569; color: white;
+      border: none; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Menu chọn nhanh 5 phòng thi ở Hành lang */
+    #hallway-doors-ui {
+      position: fixed;
+      bottom: 14px; left: 12px; right: 12px;
+      z-index: 12;
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      padding: 13px;
+      border-radius: 14px;
+      display: none;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+    .door-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .door-chip {
+      background: #1e293b;
+      border: 1px solid #3b82f6;
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .door-chip-main {
+      flex: 1;
+      cursor: pointer;
+    }
+    .door-chip-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .chip-btn-board {
+      background: #0f766e;
+      color: #fff;
+      border: 1px solid #2dd4bf;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip-btn-enter {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .door-score-summary {
+      font-size: 11px;
+      color: #fde047;
+      font-weight: normal;
+      margin-top: 3px;
+    }
+
+    /* Prompt trong phòng thi 3D */
+    #room-prompt {
+      position: fixed;
+      bottom: 16px; left: 14px; right: 14px;
+      z-index: 12;
+      background: rgba(15, 23, 42, 0.93);
+      color: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      text-align: center;
+      display: none;
+    }
+    #room-prompt p { margin: 0 0 10px 0; font-size: 14px; line-height: 1.4; }
+
+    /* Giao diện tờ giấy thi trên bàn */
+    #exam-screen {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 30;
+      flex-direction: column;
+      padding: 8px 10px 10px 10px;
+      background-color: #6b4226;
+      background-image: 
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 14px),
+        radial-gradient(circle at center, #8a5632 0%, #4e2e18 100%);
+    }
+
+    .chalkboard-banner {
+      background: #064e3b;
+      border: 4px solid #92400e;
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-bottom: 8px;
+      color: #ecfdf5;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .board-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #fde047;
+    }
+    .board-ticker {
+      font-size: 12px;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px 8px;
+      border-radius: 6px;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      font-style: italic;
+    }
+
+    .exam-paper {
+      flex: 1;
+      background-color: #fcfaf2;
+      background-image: 
+        linear-gradient(90deg, transparent 30px, rgba(220, 38, 38, 0.35) 30px, rgba(220, 38, 38, 0.35) 32px, transparent 32px),
+        repeating-linear-gradient(0deg, transparent, transparent 29px, rgba(148, 163, 184, 0.26) 30px);
+      border-radius: 4px 10px 10px 4px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), -3px 0 0 #e2dcc8;
+      padding: 12px 14px 12px 40px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-y: auto;
+      font-family: "Georgia", "Times New Roman", serif;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .exam-paper.page-flip {
+      transform: translateX(-6px) rotate(-0.4deg);
+      opacity: 0.85;
+    }
+
+    .paper-header {
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .paper-part-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 3px;
+    }
+    .paper-meta { font-size: 11.5px; color: #334155; font-weight: 600; }
+    .paper-counter {
+      background: #1e293b;
+      color: #fcfaf2;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .grade-stamp {
+      position: absolute;
+      top: 52px; right: 12px;
+      border: 2px solid #dc2626;
+      color: #dc2626;
+      font-family: sans-serif;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      transform: rotate(-7deg);
+      background: rgba(254, 242, 242, 0.92);
+      z-index: 5;
+      display: none;
+    }
+
+    .watermark {
+      position: absolute;
+      top: 52%; left: 52%;
+      transform: translate(-50%, -50%) rotate(-26deg);
+      font-size: 17px;
+      font-weight: bold;
+      font-family: sans-serif;
+      color: rgba(185, 28, 28, 0.07);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    .q-instruction {
+      font-family: sans-serif;
+      font-size: 12px;
+      font-style: italic;
+      color: #475569;
+      margin-bottom: 6px;
+      z-index: 2;
+    }
+    .q-text {
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 29px;
+      color: #0f172a;
+      margin-bottom: 14px;
+      z-index: 2;
+    }
+    .q-text u {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      color: #b91c1c;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 2;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px dashed #94a3b8;
+      cursor: pointer;
+    }
+    .bubble-circle {
+      width: 26px; height: 26px; min-width: 26px;
+      border-radius: 50%; border: 2px solid #1e293b;
+      display: flex; justify-content: center; align-items: center;
+      font-family: sans-serif; font-size: 12px; font-weight: bold;
+      background: #fff;
+    }
+    .option-label { font-size: 16px; color: #1e293b; flex: 1; }
+    .option-label u { text-decoration: underline; text-decoration-thickness: 2px; color: #b91c1c; font-weight: bold; }
+
+    .option-row.selected { background: rgba(219, 234, 254, 0.85); border: 1.5px solid #1d4ed8; }
+    .option-row.selected .bubble-circle { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .option-row.selected .option-label { color: #1e3a8a; font-weight: bold; }
+
+    .option-row.review-correct { background: rgba(220, 252, 231, 0.92); border: 2px solid #16a34a; }
+    .option-row.review-correct .bubble-circle { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .option-row.review-wrong { background: rgba(254, 226, 226, 0.92); border: 2px solid #dc2626; }
+    .option-row.review-wrong .bubble-circle { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .option-row.review-wrong .option-label { text-decoration: line-through; color: #7f1d1d; }
+
+    .gap-fill-box {
+      z-index: 2;
+      margin-top: 8px;
+      background: rgba(255,255,255,0.85);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1.5px dashed #64748b;
+    }
+    .gap-input {
+      width: 100%;
+      padding: 12px;
+      font-size: 17px;
+      font-family: "Georgia", serif;
+      font-weight: bold;
+      color: #1d4ed8;
+      border: none;
+      border-bottom: 2.5px solid #1d4ed8;
+      background: transparent;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .gap-input:focus { outline: none; background: rgba(219, 234, 254, 0.3); }
+    .gap-hint {
+      font-family: sans-serif;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    .paper-footer-note {
+      margin-top: 10px;
+      padding-top: 5px;
+      border-top: 1px dotted #94a3b8;
+      font-size: 11px;
+      font-style: italic;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .desk-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .desk-btn {
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    }
+    .btn-submit-early { flex: 1; background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .btn-next-paper { flex: 2; background: #1d4ed8; color: #ffffff; }
+
+    .student-score-banner {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .student-score-banner .st-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+    .student-score-banner .st-detail {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 3px;
+    }
+
+    .room-stat-pills {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-pill {
+      flex: 1;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat-pill .num {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .stat-pill .lbl {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .history-item {
+      padding: 11px;
+      background: #f8fafc;
+      border-left: 4px solid #2563eb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-review-attempt {
+      margin-top: 7px;
+      padding: 7px 10px;
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- MÀN HÌNH CHÀO: xuất hiện đầu tiên khi mở liên kết -->
+  <div id="welcome-screen">
+    <div class="welcome-content">
+      <h1>🏫 WELCOME TO THE EXAM HALL</h1>
+      <p>Get ready for your English exam.<br>Press ENTER to continue.</p>
+      <button id="welcome-enter-btn" onclick="enterWelcomeScreen()">ENTER ➜</button>
+    </div>
+  </div>
+
+  <!-- 1. BẢNG BÁO DANH Ở HÀNH LANG (TIẾNG ANH) -->
+  <div id="register-modal" class="overlay" style="display:none;">
+    <div class="register-bg-blur-side"></div>
+    <div class="register-bg-photo"></div>
+
+    <div class="card">
+      <h2>🏫 School Hallway Check-In</h2>
+      <p style="font-size:13px; color:#64748b; text-align:center; margin-bottom:14px;">
+        Please complete your candidate registration before entering the exam rooms.
+      </p>
+      
+      <div class="form-group">
+        <label class="form-label">What's your name?</label>
+        <input type="text" id="reg-name" placeholder="Enter your full name..." maxlength="35">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">What's your phone number?</label>
+        <input type="tel" id="reg-phone" placeholder="Enter your phone number..." maxlength="15">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">What's your birthday?</label>
+        <input type="date" id="reg-birthday">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Choose your gender:</label>
+        <div class="gender-select">
+          <div class="gender-btn active" data-gender="male" onclick="selectGender('male', this)">👦 Male</div>
+          <div class="gender-btn" data-gender="female" onclick="selectGender('female', this)">👧 Female</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="goToHallway()">Enter School Hallway ➔</button>
+      <div id="previous-records-preview" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- 2. HUD TRÊN CÙNG -->
+  <div id="hud-bar">
+    <div id="hud-info">Thí sinh: ---</div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btn-back-hall" style="display:none; background:#0284c7;" onclick="returnToHallway()">🚪 Hành Lang</button>
+      <button class="hud-btn" onclick="openHistoryModal()">📊 Bảng Điểm</button>
+    </div>
+  </div>
+
+  <!-- 3. GIAO DIỆN CHỌN 5 CỬA PHÒNG THI Ở HÀNH LANG -->
+  <div id="hallway-doors-ui">
+    <div style="font-size:12.5px; font-weight:bold; color:#fde047;">
+      🚪 Chạm vào <b>Cửa gỗ</b> để vào phòng, hoặc chạm vào <b>Bảng điểm cạnh cửa</b> để đọc chi tiết kết quả:
+    </div>
+    <div class="door-grid" id="door-list-buttons"></div>
+  </div>
+
+  <!-- 4. HƯỚNG DẪN TRONG PHÒNG THI 10 BÀN -->
+  <div id="room-prompt">
+    <p id="room-prompt-text">Trong phòng có 10 bàn (một số bạn đã ngồi vào chỗ). Hãy chạm vào ghế trống để ngồi!</p>
+    <button id="btn-start-exam" class="btn-primary btn-success" style="display:none;" onclick="startRoomExam()">
+      📝 Mở Đề Thi Trên Bàn (30 Câu - 45 Phút)
+    </button>
+  </div>
+
+  <!-- 5. MÀN HÌNH LÀM BÀI THI & BẢNG XANH THÔNG BÁO -->
+  <div id="exam-screen">
+    <div class="chalkboard-banner">
+      <div class="board-top-row">
+        <span id="board-room-name">PHÒNG THI</span>
+        <span id="exam-timer-display">⏱ Còn lại: 45:00</span>
+      </div>
+      <div class="board-ticker" id="board-announcement">
+        📢 Giám thị: Thời gian làm bài 45 phút. Các thí sinh tập trung làm bài nghiêm túc!
+      </div>
+    </div>
+
+    <div class="exam-paper" id="exam-paper-sheet">
+      <div class="watermark" id="watermark-text">THÍ SINH - CẤM CHỤP MÀN HÌNH</div>
+      <div class="grade-stamp" id="review-stamp">ĐÃ CHẤM</div>
+
+      <div class="paper-header">
+        <div>
+          <div class="paper-part-badge" id="paper-part-title">PART 1: PRONUNCIATION</div>
+          <div class="paper-meta" id="paper-student-info">Thí sinh: ---</div>
+        </div>
+        <div class="paper-counter" id="q-progress">Câu 1/30</div>
+      </div>
+
+      <div class="q-instruction" id="q-instruction-text">Chọn từ có phần gạch chân phát âm khác với những từ còn lại.</div>
+      <div class="q-text" id="question-content">Đang tải đề...</div>
+
+      <div class="options-list" id="options-container"></div>
+
+      <div class="gap-fill-box" id="gap-fill-container" style="display:none;">
+        <input type="text" id="gap-answer-input" class="gap-input" placeholder="Nhập dạng đúng của động từ..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <div class="gap-hint" id="gap-hint-text">* Nếu có 2 chỗ trống, ngăn cách bằng dấu gạch chéo (VD: am doing / don't understand)</div>
+      </div>
+
+      <div class="paper-footer-note">
+        <span id="paper-footer-hint">* Thời gian làm bài: 45 phút</span>
+        <span id="paper-seat-label">Bàn số --</span>
+      </div>
+    </div>
+
+    <div class="desk-controls" id="exam-mode-controls">
+      <button class="desk-btn btn-submit-early" onclick="confirmFinishExam()">Nộp Bài Sớm</button>
+      <button class="desk-btn btn-next-paper" id="btn-next-q" onclick="nextQuestion()">Sang Câu Tiếp Theo ➔</button>
+    </div>
+
+    <div class="desk-controls" id="review-mode-controls" style="display:none;">
+      <button class="desk-btn btn-submit-early" style="flex:1;" onclick="prevReviewQuestion()">⬅ Câu Trước</button>
+      <button class="desk-btn" style="flex:1; background:#475569; color:#fff;" onclick="exitReviewMode()">Đóng Bài</button>
+      <button class="desk-btn btn-next-paper" style="flex:1;" onclick="nextReviewQuestion()">Câu Sau ➔</button>
+    </div>
+  </div>
+
+  <!-- 6. MODAL BẢNG ĐIỂM TỔNG HỢP -->
+  <div id="history-modal" class="overlay" style="display:none; z-index:40;">
+    <div class="card">
+      <h2>📊 Bảng Điểm & Lịch Sử Thi</h2>
+      <div id="history-student-banner" class="student-score-banner"></div>
+      <div id="history-list" style="margin-bottom:14px;"></div>
+      <button class="btn-primary" onclick="closeHistoryModal()">Đóng</button>
+    </div>
+  </div>
+
+  <!-- 7. MODAL ĐỌC CHI TIẾT BẢNG ĐIỂM TRƯỚC CỬA TỪNG PHÒNG -->
+  <div id="door-board-modal" class="overlay" style="display:none; z-index:42;">
+    <div class="card">
+      <h2 id="door-board-title">📋 Bảng Điểm Phòng Thi</h2>
+      <div id="door-board-student" class="student-score-banner"></div>
+      <div id="door-board-stats" class="room-stat-pills"></div>
+      <div id="door-board-records" style="margin-bottom:14px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-primary" style="flex:1; background:#475569;" onclick="closeDoorScoreModal()">Đóng</button>
+        <button class="btn-primary btn-success" id="btn-enter-from-board" style="flex:1.4;">🚪 Vào Phòng Thi Này ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS 3D -->
+  <div id="canvas-container"></div>
+
+  <script>
+    // Nhấn ENTER ở màn hình chào để mở bảng ghi danh hiện có
+    function enterWelcomeScreen() {
+      document.getElementById('welcome-screen').style.display = 'none';
+      document.getElementById('register-modal').style.display = 'flex';
+    }
+
+    // =========================================================================
+    // PHẦN 1: DỮ LIỆU 5 PHÒNG THI & 5 ĐỀ ÔN TẬP (ĐỦ 150 CÂU + BẢNG ĐÁP ÁN)
+    // =========================================================================
+    const EXAM_DURATION_SECONDS = 45 * 60;
+
+    const EXAM_ROOMS = [
+      {
+        id: 0,
+        code: "ĐỀ 01",
+        name: "Học tủ thi không tủ",
+        questions: [
+          { part: 1, type: "mcq", q: "1. Chọn từ có phần gạch chân phát âm khác (Đuôi -ed):", opts: ["danc<u>ed</u>", "lik<u>ed</u>", "shopp<u>ed</u>", "decid<u>ed</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "2. Chọn từ có phần gạch chân phát âm khác (Đuôi -s):", opts: ["chair<u>s</u>", "day<u>s</u>", "desk<u>s</u>", "year<u>s</u>"], ans: 2 },
+          { part: 1, type: "mcq", q: "3. Chọn từ có phần gạch chân phát âm khác (Nguyên âm):", opts: ["b<u>ea</u>ch", "br<u>ea</u>d", "s<u>ea</u>son", "s<u>ea</u>t"], ans: 1 },
+          { part: 1, type: "mcq", q: "4. Chọn từ có phần gạch chân phát âm khác (Phụ âm):", opts: ["<u>th</u>ank", "<u>th</u>in", "<u>th</u>is", "<u>th</u>row"], ans: 2 },
+          { part: 2, type: "mcq", q: "5. You should _________ more fruits each day.", opts: ["eating", "eat", "to eat", "ate"], ans: 1 },
+          { part: 2, type: "mcq", q: "6. _________ have you bought your bike? - For 3 months.", opts: ["How often", "How long", "How far", "How much"], ans: 1 },
+          { part: 2, type: "mcq", q: "7. I am the _________ person in my family.", opts: ["much taller", "taller than", "tallest", "so tall as"], ans: 2 },
+          { part: 2, type: "mcq", q: "8. _________ is this shirt? – It’s $51.", opts: ["How long", "How many", "How often", "How much"], ans: 3 },
+          { part: 2, type: "mcq", q: "9. He hasn’t drunk anything _________ an hour.", opts: ["since", "for", "in", "at"], ans: 1 },
+          { part: 2, type: "mcq", q: "10. _________ do you listen to music? - Every weekend.", opts: ["How long", "What time", "How often", "How much"], ans: 2 },
+          { part: 2, type: "mcq", q: "11. Of the six people, Mai is _________.", opts: ["more beautiful", "most beautiful", "the more beautiful", "the most beautiful"], ans: 3 },
+          { part: 3, type: "mcq", q: "12. A _________ is a person who sings songs.", opts: ["worker", "singer", "shop assistant", "teacher"], ans: 1 },
+          { part: 3, type: "mcq", q: "13. Sending _________ is a very common activity before Christmas season.", opts: ["cards", "sweets", "traditional foods", "lucky money"], ans: 0 },
+          { part: 3, type: "mcq", q: "14. _________ photos in the free time is very enjoyable.", opts: ["Visiting", "Making", "Taking", "Learning"], ans: 2 },
+          { part: 3, type: "mcq", q: "15. What is she doing? – She is _________ in the kitchen.", opts: ["driving a bike", "making a cake", "doing shopping", "hanging out with friends"], ans: 1 },
+          { part: 3, type: "mcq", q: "16. A _________ is a small computer you can carry.", opts: ["battery", "hard disk", "laptop", "monitor"], ans: 2 },
+          { part: 3, type: "mcq", q: "17. Before Tet, we often put up _________ for our house so that it looks nice.", opts: ["fireworks", "flowers", "balloon", "decorations"], ans: 3 },
+          { part: 3, type: "mcq", q: "18. Amy _________ at the airport.", opts: ["watches", "works", "goes", "likes"], ans: 1 },
+          { part: 3, type: "mcq", q: "19. Camping goers like sleeping in a/an _________.", opts: ["umbrella", "scarf", "tent", "farm"], ans: 2 },
+          { part: 3, type: "mcq", q: "20. Do you like _________ track and field?", opts: ["playing", "doing", "looking", "going"], ans: 1 },
+          { part: 3, type: "mcq", q: "21. What do you often do on Tet holiday?", opts: ["We don’t like sticky rice cakes and candied fruits.", "We often clean our houses and cook traditional foods.", "Tet is always meaningful to us.", "We always go to school on foot."], ans: 1 },
+          { part: 4, type: "gap", q: "22. Why _________ (not come) you to the meeting last night?", accepted: ["didn't you come", "did you not come"] },
+          { part: 4, type: "gap", q: "23. Bad driving often _________ (cause) many accidents.", accepted: ["causes"] },
+          { part: 4, type: "gap", q: "24. Some students _________ (not be) in class yesterday.", accepted: ["were not", "weren't"] },
+          { part: 4, type: "gap", q: "25. My friend _________ (not have) English on Monday and Friday.", accepted: ["doesn't have", "does not have"] },
+          { part: 4, type: "gap", q: "26. I _________ (do) my homework at the moment but I _________ (not understand) some questions.", accepted: ["am doing / don't understand", "am doing / do not understand", "'m doing / don't understand"] },
+          { part: 4, type: "gap", q: "27. Mary _________ (not be) at the party tonight because she isn’t feeling well.", accepted: ["won't be", "will not be", "isn't going to be", "is not going to be"] },
+          { part: 4, type: "gap", q: "28. I often go skiing, but I _________ (not try) hiking yet.", accepted: ["haven't tried", "have not tried"] },
+          { part: 4, type: "gap", q: "29. They _________ (complain) about the difficult exercises since yesterday.", accepted: ["have complained", "have been complaining"] },
+          { part: 4, type: "gap", q: "30. You should avoid _________ (hurt) other people’s feeling.", accepted: ["hurting"] }
+        ]
+      },
+      {
+        id: 1,
+        code: "ĐỀ 02",
+        name: "Học tài thi phận",
+        questions: [
+          { part: 1, type: "mcq", q: "1. Chọn từ có phần gạch chân phát âm khác (Đuôi -ed):", opts: ["end<u>ed</u>", "invit<u>ed</u>", "wash<u>ed</u>", "need<u>ed</u>"], ans: 2 },
+          { part: 1, type: "mcq", q: "2. Chọn từ có phần gạch chân phát âm khác (Đuôi -s/-es):", opts: ["face<u>s</u>", "house<u>s</u>", "place<u>s</u>", "hate<u>s</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "3. Chọn từ có phần gạch chân phát âm khác (Nguyên âm):", opts: ["f<u>oo</u>d", "g<u>oo</u>d", "s<u>oo</u>n", "t<u>oo</u>"], ans: 1 },
+          { part: 1, type: "mcq", q: "4. Chọn từ có phần gạch chân phát âm khác (Phụ âm):", opts: ["<u>th</u>ink", "wea<u>th</u>er", "<u>th</u>in", "<u>th</u>ank"], ans: 1 },
+          { part: 2, type: "mcq", q: "5. Mary is the _________ girl in her class.", opts: ["beauty", "most beautiful", "more beautiful", "more beautifully"], ans: 1 },
+          { part: 2, type: "mcq", q: "6. She can play the guitar, but she can’t play _________ other musical instruments.", opts: ["a", "some", "any", "a few"], ans: 2 },
+          { part: 2, type: "mcq", q: "7. We don't know _________ singers who sing Vietnamese songs beautifully.", opts: ["a", "no", "some", "any"], ans: 3 },
+          { part: 2, type: "mcq", q: "8. There are not _________ students in the school library.", opts: ["a few", "many", "few", "much"], ans: 1 },
+          { part: 2, type: "mcq", q: "9. A car is not as _________ as a plane.", opts: ["more fast", "faster", "much fast", "fast"], ans: 3 },
+          { part: 2, type: "mcq", q: "10. How _________ do you go shopping? - Once a week.", opts: ["many", "much", "often", "old"], ans: 2 },
+          { part: 2, type: "mcq", q: "11. _________ cousins do you have?", opts: ["How many", "How much", "How old", "How often"], ans: 0 },
+          { part: 3, type: "mcq", q: "12. My friend often plays _________ at break time.", opts: ["swimming", "yoga", "judo", "badminton"], ans: 3 },
+          { part: 3, type: "mcq", q: "13. My mother often buys good fruits from that _________.", opts: ["supermarket", "post office", "cinema", "library"], ans: 0 },
+          { part: 3, type: "mcq", q: "14. Vegetables such as _________ and carrots are good for your health.", opts: ["burgers", "cakes", "prawns", "mushrooms"], ans: 3 },
+          { part: 3, type: "mcq", q: "15. You’re in great shape. What do you do to keep fit, Peter? - I _________ bowling, and sometimes I _________ yoga.", opts: ["do / play", "play / play", "go / do", "play / do"], ans: 2 },
+          { part: 3, type: "mcq", q: "16. What does your sister look like? – She is _________.", opts: ["tall", "long hair", "moustache", "beard"], ans: 0 },
+          { part: 3, type: "mcq", q: "17. The opposite of ‘KIND’ is _________.", opts: ["unkind", "lazy", "patient", "generous"], ans: 0 },
+          { part: 3, type: "mcq", q: "18. These days, tourists tend to _________ dragon fruit farms.", opts: ["eat", "visit", "sunbathe", "sleep"], ans: 1 },
+          { part: 3, type: "mcq", q: "19. What do you think of living in a big city? – Well, it’s a/an _________ place to live. We can go shopping and watch new films in a cinema.", opts: ["old", "cheap", "exciting", "boring"], ans: 2 },
+          { part: 3, type: "mcq", q: "20. Waiter: And what would you like to drink, sir? - Guest: _________, please!", opts: ["Tea", "Fried potatoes", "Lemon", "Salmon"], ans: 0 },
+          { part: 3, type: "mcq", q: "21. My father often _________ mountain climbing every weekend.", opts: ["walks", "plays", "packs", "goes"], ans: 3 },
+          { part: 4, type: "gap", q: "22. When my grandfather was young, he _________ (can) work in the garden for long hours.", accepted: ["could"] },
+          { part: 4, type: "gap", q: "23. My brother _________ (know) the answer to the question.", accepted: ["knows"] },
+          { part: 4, type: "gap", q: "24. Mom _________ (buy) a new watch for me on my 12th birthday last week.", accepted: ["bought"] },
+          { part: 4, type: "gap", q: "25. Kate _________ (have) a new cell phone.", accepted: ["has"] },
+          { part: 4, type: "gap", q: "26. When it _________ (start) to rain, our dog wanted to come inside.", accepted: ["started"] },
+          { part: 4, type: "gap", q: "27. Where _________ (go) you spend your holiday next summer?", accepted: ["are you going to"] },
+          { part: 4, type: "gap", q: "28. James _________ (be) here since last year.", accepted: ["has been", "'s been"] },
+          { part: 4, type: "gap", q: "29. We have done a lot of work on comparisons lately and we now _________ (understand) most of the rules.", accepted: ["understand"] },
+          { part: 4, type: "gap", q: "30. My friends arranged _________ (meet) at the station in time.", accepted: ["to meet"] }
+        ]
+      },
+      {
+        id: 2,
+        code: "ĐỀ 03",
+        name: "Học một thi mười",
+        questions: [
+          { part: 1, type: "mcq", q: "1. Chọn từ có phần gạch chân phát âm khác (Đuôi -ed):", opts: ["want<u>ed</u>", "post<u>ed</u>", "match<u>ed</u>", "decid<u>ed</u>"], ans: 2 },
+          { part: 1, type: "mcq", q: "2. Chọn từ có phần gạch chân phát âm khác (Đuôi -s):", opts: ["map<u>s</u>", "plant<u>s</u>", "night<u>s</u>", "weekend<u>s</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "3. Chọn từ có phần gạch chân phát âm khác (Nguyên âm):", opts: ["b<u>a</u>by", "b<u>a</u>ke", "l<u>a</u>ptop", "l<u>a</u>te"], ans: 2 },
+          { part: 1, type: "mcq", q: "4. Chọn từ có phần gạch chân phát âm khác (Phụ âm):", opts: ["<u>wh</u>at", "<u>wh</u>en", "<u>wh</u>ere", "<u>wh</u>o"], ans: 3 },
+          { part: 2, type: "mcq", q: "5. There are _________ books on the shelf.", opts: ["some", "an", "any", "a"], ans: 0 },
+          { part: 2, type: "mcq", q: "6. Would you like _________ mineral water?", opts: ["many", "any", "a few", "some"], ans: 3 },
+          { part: 2, type: "mcq", q: "7. I’ve had this smartphone _________ my 18th birthday.", opts: ["since", "in", "to", "when"], ans: 0 },
+          { part: 2, type: "mcq", q: "8. Is Building A taller _________ Building B?", opts: ["then", "than", "as", "of"], ans: 1 },
+          { part: 2, type: "mcq", q: "9. She has worked as a singer _________ 2000.", opts: ["in", "for", "since", "from"], ans: 2 },
+          { part: 2, type: "mcq", q: "10. Can I have _________ milk in my coffee please?", opts: ["some", "any", "a few", "little"], ans: 0 },
+          { part: 2, type: "mcq", q: "11. There aren't _________ there.", opts: ["some coffee shops", "any coffee shop", "any coffee shops", "a coffee shop"], ans: 2 },
+          { part: 3, type: "mcq", q: "12. _________ such as cheese and milk are good for our health.", opts: ["Juice", "Dairy products", "Fruits", "Vegetables"], ans: 1 },
+          { part: 3, type: "mcq", q: "13. You should take a _________ with you on your vacation in case you get lost.", opts: ["photo", "map", "first aid kit", "passport"], ans: 1 },
+          { part: 3, type: "mcq", q: "14. What is your sister like? - She’s so _________. She always cries whenever she hears something sad.", opts: ["attractive", "optimistic", "easy-going", "sensitive"], ans: 3 },
+          { part: 3, type: "mcq", q: "15. Remember to help your mother _________ the dishes after meals.", opts: ["watch", "cook", "iron", "wash"], ans: 3 },
+          { part: 3, type: "mcq", q: "16. _________ is a kind of meat.", opts: ["Lamb", "Broccoli", "Zucchini", "Milkshake"], ans: 0 },
+          { part: 3, type: "mcq", q: "17. A: What do you think of our new friend? B: Well, she is a kind of _________ person. She usually gives some of her money to the poor.", opts: ["punctual", "generous", "selfish", "unfriendly"], ans: 1 },
+          { part: 3, type: "mcq", q: "18. Ms. Kate is a very _________ English teacher. She often punishes her students when they do not finish their homework.", opts: ["impatient", "forgetful", "strict", "confident"], ans: 2 },
+          { part: 3, type: "mcq", q: "19. What does she do in her free time? – She _________ languages such as English and Korean.", opts: ["says", "talks", "learns", "takes"], ans: 2 },
+          { part: 3, type: "mcq", q: "20. Doing _________ helps us keep fit.", opts: ["aerobics", "football", "ski", "table tennis"], ans: 0 },
+          { part: 3, type: "mcq", q: "21. Which of the followings is a kind of food?", opts: ["Bedrooms", "Mushrooms", "Classrooms", "Computer rooms"], ans: 1 },
+          { part: 4, type: "gap", q: "22. We _________ (watch) a DVD at the moment, but we often watch TV in the evening.", accepted: ["are watching", "'re watching"] },
+          { part: 4, type: "gap", q: "23. Nam _________ (watch) television every night.", accepted: ["watches"] },
+          { part: 4, type: "gap", q: "24. We can’t go out now because it _________ (rain) outside.", accepted: ["is raining", "'s raining"] },
+          { part: 4, type: "gap", q: "25. They _________ (not often go) to class late.", accepted: ["don't often go", "do not often go"] },
+          { part: 4, type: "gap", q: "26. They _________ (build) this house 2 years ago.", accepted: ["built"] },
+          { part: 4, type: "gap", q: "27. Look at those clouds! It _________ (rain) now.", accepted: ["is raining", "'s raining", "is going to rain"] },
+          { part: 4, type: "gap", q: "28. I usually get birthday presents from my classmates, but I _________ (never receive) any presents from Peter.", accepted: ["have never received", "'ve never received"] },
+          { part: 4, type: "gap", q: "29. Do you like _________ (play) badminton?", accepted: ["playing", "to play"] },
+          { part: 4, type: "gap", q: "30. Henry is very generous. He always offers _________ (help).", accepted: ["to help"] }
+        ]
+      },
+      {
+        id: 3,
+        code: "ĐỀ 04",
+        name: "Học hành vất vả, kết quả ngọt bùi",
+        questions: [
+          { part: 1, type: "mcq", q: "1. Chọn từ có phần gạch chân phát âm khác (Đuôi -ed):", opts: ["watch<u>ed</u>", "danc<u>ed</u>", "end<u>ed</u>", "shopp<u>ed</u>"], ans: 2 },
+          { part: 1, type: "mcq", q: "2. Chọn từ có phần gạch chân phát âm khác (Đuôi -s/-es):", opts: ["face<u>s</u>", "house<u>s</u>", "place<u>s</u>", "day<u>s</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "3. Chọn từ có phần gạch chân phát âm khác (Nguyên âm):", opts: ["c<u>o</u>ld", "h<u>o</u>t", "sl<u>o</u>w", "sn<u>o</u>w"], ans: 1 },
+          { part: 1, type: "mcq", q: "4. Chọn từ có phần gạch chân phát âm khác (Phụ âm):", opts: ["<u>s</u>occer", "<u>s</u>pring", "<u>s</u>easide", "bu<u>s</u>y"], ans: 3 },
+          { part: 2, type: "mcq", q: "5. My English is _________ than that of last year.", opts: ["worse", "the worst", "badder", "more bad"], ans: 0 },
+          { part: 2, type: "mcq", q: "6. You _________ up late because it is not good for your health.", opts: ["shouldn’t stayed", "should staying", "shouldn’t stay", "should stay"], ans: 2 },
+          { part: 2, type: "mcq", q: "7. There were too _________ things for me to do in a day.", opts: ["much", "little", "many", "small"], ans: 2 },
+          { part: 2, type: "mcq", q: "8. Hurry up! We don’t have _________ time.", opts: ["little", "many", "a little", "much"], ans: 3 },
+          { part: 2, type: "mcq", q: "9. _________ foreign languages can you speak?", opts: ["How", "How many", "How few", "How much"], ans: 1 },
+          { part: 2, type: "mcq", q: "10. There are not _________ animals in the zoo.", opts: ["much", "many", "few", "a few"], ans: 1 },
+          { part: 2, type: "mcq", q: "11. Don’t worry! We’ve got _________ time.", opts: ["few", "little", "a few", "a little"], ans: 3 },
+          { part: 3, type: "mcq", q: "12. My brother always _________ action films in his free time.", opts: ["watches", "does", "looks", "meets"], ans: 0 },
+          { part: 3, type: "mcq", q: "13. What color are your shorts? – They’re _________.", opts: ["orange", "strawberry", "lemon", "kiwi"], ans: 0 },
+          { part: 3, type: "mcq", q: "14. Can I help you, madam? – I’m looking for a bunch of _________.", opts: ["bananas", "tomato", "cereal", "potato chips"], ans: 0 },
+          { part: 3, type: "mcq", q: "15. Where is your pen? – It’s _________ the book and the pencil case.", opts: ["in front", "between", "opposite of", "behind of"], ans: 1 },
+          { part: 3, type: "mcq", q: "16. Do you like to go _________ when you go on vacation? – Yes, of course. I think it helps me broaden my knowledge about new places.", opts: ["pagodas", "sightseeing", "on the beach", "swimming"], ans: 1 },
+          { part: 3, type: "mcq", q: "17. A pair of _________ can protect your eyes in the sunny day.", opts: ["sunglasses", "gloves", "boots", "shoes"], ans: 0 },
+          { part: 3, type: "mcq", q: "18. Excuse me, can I take your order? - “_________”", opts: ["Thank you and good bye.", "Is there a coffee shop near here?", "Pass me the bill.", "I’ll have well-done beefsteak."], ans: 3 },
+          { part: 3, type: "mcq", q: "19. He wants to buy some tickets from that _________.", opts: ["restaurants", "train station", "post office", "bank"], ans: 1 },
+          { part: 3, type: "mcq", q: "20. A _________ takes photos electronically and converts them into digital data.", opts: ["camcorders", "keyboard", "lawn mower", "digital camera"], ans: 3 },
+          { part: 3, type: "mcq", q: "21. Children like seeing people _________ fireworks at Tet.", opts: ["light", "set off", "show", "blow up"], ans: 1 },
+          { part: 4, type: "gap", q: "22. Mary and I _________ (be) good friends.", accepted: ["are"] },
+          { part: 4, type: "gap", q: "23. Jack and Rose _________ (clean) their rooms right now, but they usually clean them at the weekend.", accepted: ["are cleaning", "'re cleaning"] },
+          { part: 4, type: "gap", q: "24. Yesterday at 11 a.m I _________ (prepare) lunch.", accepted: ["was preparing"] },
+          { part: 4, type: "gap", q: "25. _________ Jim _________ (usually help) his mother in the kitchen?", accepted: ["does jim usually help"] },
+          { part: 4, type: "gap", q: "26. I _________ (have) dinner when I suddenly heard a loud bang.", accepted: ["was having"] },
+          { part: 4, type: "gap", q: "27. They _________ (not find) the way to the park yet.", accepted: ["haven't found", "have not found"] },
+          { part: 4, type: "gap", q: "28. I _________ (never be) to Ha Noi before.", accepted: ["have never been", "'ve never been"] },
+          { part: 4, type: "gap", q: "29. You don’t expect me _________ (believe) in ghosts, do you?", accepted: ["to believe"] },
+          { part: 4, type: "gap", q: "30. John is so talkative. He keeps _________ (talk) even when no one listens.", accepted: ["talking"] }
+        ]
+      },
+      {
+        id: 4,
+        code: "ĐỀ 05",
+        name: "Học bài nguyên đêm, sáng ra thi tốt",
+        questions: [
+          { part: 1, type: "mcq", q: "1. Chọn từ có phần gạch chân phát âm khác (Đuôi -ed):", opts: ["invit<u>ed</u>", "need<u>ed</u>", "post<u>ed</u>", "lik<u>ed</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "2. Chọn từ có phần gạch chân phát âm khác (Đuôi -s):", opts: ["map<u>s</u>", "plant<u>s</u>", "desk<u>s</u>", "chair<u>s</u>"], ans: 3 },
+          { part: 1, type: "mcq", q: "3. Chọn từ có phần gạch chân phát âm khác (Nguyên âm):", opts: ["Fr<u>i</u>day", "l<u>i</u>fe", "n<u>i</u>ght", "p<u>i</u>nk"], ans: 3 },
+          { part: 1, type: "mcq", q: "4. Chọn từ có phần gạch chân phát âm khác (Phụ âm):", opts: ["<u>s</u>ea", "<u>s</u>peak", "<u>s</u>till", "<u>sh</u>opped"], ans: 3 },
+          { part: 2, type: "mcq", q: "5. The weather in Da Lat is _________ than that of Da Nang.", opts: ["good", "better", "best", "gooder"], ans: 1 },
+          { part: 2, type: "mcq", q: "6. There are _________ old houses in Hoi An.", opts: ["much", "a little", "a lot of", "a lot"], ans: 2 },
+          { part: 2, type: "mcq", q: "7. _________ have you had your watch? – For 4 years.", opts: ["How often", "How long", "How much", "How far"], ans: 1 },
+          { part: 2, type: "mcq", q: "8. They don’t have _________ left.", opts: ["any butter", "some butter", "some butters", "any butters"], ans: 0 },
+          { part: 2, type: "mcq", q: "9. They usually go to Mui Ne to practice speaking their English _________ Sunday.", opts: ["since", "last", "every", "for"], ans: 2 },
+          { part: 2, type: "mcq", q: "10. _________ water do you drink every day?", opts: ["How much", "How long", "How many", "How"], ans: 0 },
+          { part: 2, type: "mcq", q: "11. My mom couldn’t _________ last night.", opts: ["sleep", "sleeps", "sleeping", "slept"], ans: 0 },
+          { part: 3, type: "mcq", q: "12. Visitors often spend their time _________ on the beach during their summer holiday.", opts: ["sunbathing", "blowing", "traveling", "passing"], ans: 0 },
+          { part: 3, type: "mcq", q: "13. You must be _________ when driving cars to avoid accidents.", opts: ["romantic", "careless", "careful", "selfish"], ans: 2 },
+          { part: 3, type: "mcq", q: "14. The girl having _________ is my younger sister.", opts: ["bald", "beard", "curly hair", "hair curly"], ans: 2 },
+          { part: 3, type: "mcq", q: "15. I can’t get online because my _________ isn’t working now.", opts: ["photocopier", "modem", "firewall", "virus"], ans: 1 },
+          { part: 3, type: "mcq", q: "16. Be sure to say “thank you” when someone helps you. It’s your _________ manner.", opts: ["kind", "strict", "stingy", "rude"], ans: 0 },
+          { part: 3, type: "mcq", q: "17. This 49-inch _________ is the best in this shop.", opts: ["spam", "web browser", "modem", "monitor"], ans: 3 },
+          { part: 3, type: "mcq", q: "18. My brother is a kind of _________ person. He looks cool in his clothes.", opts: ["bad-tempered", "stingy", "fashionable", "sensitive"], ans: 2 },
+          { part: 3, type: "mcq", q: "19. Let’s take the responsibility for keeping our environment _________.", opts: ["sociable", "polluted", "stressful", "clean"], ans: 3 },
+          { part: 3, type: "mcq", q: "20. They sometimes eat _________ for dinner.", opts: ["beach", "beer", "wine", "fish"], ans: 3 },
+          { part: 3, type: "mcq", q: "21. We can enjoy an interesting match _________ TV.", opts: ["in front", "at", "on", "in"], ans: 2 },
+          { part: 4, type: "gap", q: "22. Who does she _________ (want) to take care of him?", accepted: ["want"] },
+          { part: 4, type: "gap", q: "23. Look! They _________ (play) soccer in the park.", accepted: ["are playing", "'re playing"] },
+          { part: 4, type: "gap", q: "24. What time _________ (the banks/close) in the USA?", accepted: ["do the banks close"] },
+          { part: 4, type: "gap", q: "25. John often wears sandals to school, but today he _________ (wear) shoes.", accepted: ["is wearing", "'s wearing"] },
+          { part: 4, type: "gap", q: "26. When his girlfriend _________ (come), he was cleaning his car.", accepted: ["came"] },
+          { part: 4, type: "gap", q: "27. He is a fan of Taylor Swift. He _________ (already/ watch) all her videos.", accepted: ["has already watched", "'s already watched"] },
+          { part: 4, type: "gap", q: "28. Last night, while I _________ (listen) to the radio, my children _________ (do) their homework.", accepted: ["was listening / were doing"] },
+          { part: 4, type: "gap", q: "29. Would you mind _________ (close) the window?", accepted: ["closing"] },
+          { part: 4, type: "gap", q: "30. Lan is very busy, so she refuses _________ (help) me with the homework.", accepted: ["to help"] }
+        ]
+      }
+    ];
+
+    const PART_INFO = {
+      1: { badge: "PART 1: PRONUNCIATION", desc: "Chọn từ có phần gạch chân phát âm khác với những từ còn lại." },
+      2: { badge: "PART 2: GRAMMAR - MULTIPLE CHOICE", desc: "Chọn đáp án đúng nhất để hoàn thành câu sau." },
+      3: { badge: "PART 3: VOCABULARY - MULTIPLE CHOICE", desc: "Chọn đáp án đúng nhất để hoàn thành câu sau." },
+      4: { badge: "PART 4: GAP-FILLING - VERB FORMS", desc: "Chia dạng đúng của động từ trong ngoặc." }
+    };
+
+    function formatBirthdayVN(isoDate) {
+      if (!isoDate) return "---";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getRoomHistoryEntries(room) {
+      const list = [];
+      appState.history.forEach((item, globalIdx) => {
+        const isMatch = (typeof item.roomId === 'number')
+          ? item.roomId === room.id
+          : (item.roomName && item.roomName.startsWith(room.code));
+        if (isMatch) {
+          list.push({ record: item, globalIdx });
+        }
+      });
+      return list;
+    }
+
+    // =========================================================================
+    // PHẦN 2: QUẢN LÝ LOCALSTORAGE & CHỐNG THOÁT NGANG
+    // =========================================================================
+    const STORAGE_KEY = 'ENGLISH_3D_5ROOMS_V2';
+
+    function loadStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return {
+          profile: { name: '', phone: '', birthday: '', gender: 'male' },
+          history: [],
+          activeAttempt: null
+        };
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveStorage(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function checkInterruptedAttempt() {
+      const data = loadStorage();
+      if (data.activeAttempt) {
+        const totalQ = 30;
+        const n = data.activeAttempt.correctCount || 0;
+        const score = Math.round((n / totalQ) * 10 * 10) / 10;
+        data.history.push({
+          attempt: data.activeAttempt.attemptNum,
+          roomId: data.activeAttempt.roomId,
+          roomName: data.activeAttempt.roomName,
+          correct: n,
+          total: totalQ,
+          score: score,
+          note: 'Thoát giữa chừng',
+          answersLog: data.activeAttempt.answersLog || []
+        });
+        data.activeAttempt = null;
+        saveStorage(data);
+      }
+      return data;
+    }
+
+    let appState = checkInterruptedAttempt();
+
+    // =========================================================================
+    // PHẦN 3: BẢO MẬT CHỐNG CHỤP MÀN HÌNH / RỜI TAB
+    // =========================================================================
+    let isExamRunning = false;
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isExamRunning) {
+        alert("⚠️ CẢNH BÁO: Bạn vừa rời khỏi màn hình phòng thi! Hệ thống tự động thu bài và chốt điểm.");
+        finalizeExam('Thoát màn hình');
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.key === 'PrintScreen') {
+        navigator.clipboard.writeText('');
+        alert("⚠️ Không được phép chụp màn hình đề thi!");
+      }
+    });
+
+    // =========================================================================
+    // PHẦN 4: GHI DANH & KHÔNG GIAN 3D
+    // =========================================================================
+    let selectedGender = appState.profile.gender || 'male';
+    let scene, camera, renderer, raycaster, mouse;
+    let currentView = 'hallway';
+    let interactiveObjects = [];
+    let selectedRoom = null;
+    let studentAvatar = null;
+    let isSeated = false;
+    let currentSeatNum = 1;
+
+    const OCCUPIED_SEATS = [1, 3, 6, 8];
+
+    function selectGender(gender, el) {
+      selectedGender = gender;
+      document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function updateHudDisplay() {
+      const icon = selectedGender === 'male' ? '👦' : '👧';
+      const bdayStr = formatBirthdayVN(appState.profile.birthday);
+      const totalAttempts = appState.history.length;
+      const bestScore = totalAttempts > 0
+        ? Math.max(...appState.history.map(h => h.score))
+        : null;
+
+      const scoreBadge = totalAttempts > 0
+        ? `<div class="hud-sub-badge">Đã thi: ${totalAttempts} lượt • Điểm cao nhất: ${bestScore}đ</div>`
+        : `<div class="hud-sub-badge">SĐT: ${appState.profile.phone} • Chưa có điểm</div>`;
+
+      document.getElementById('hud-info').innerHTML = `
+        <div>${icon} ${appState.profile.name} (${bdayStr})</div>
+        ${scoreBadge}
+      `;
+    }
+
+    function goToHallway() {
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const birthday = document.getElementById('reg-birthday').value;
+
+      if (!name || !phone || !birthday) {
+        alert("Please fill in your Name, Phone number, and Birthday!");
+        return;
+      }
+
+      appState.profile = { name, phone, birthday, gender: selectedGender };
+      saveStorage(appState);
+
+      document.getElementById('register-modal').style.display = 'none';
+      document.getElementById('hud-bar').style.display = 'flex';
+      updateHudDisplay();
+
+      initThreeEngine();
+      buildHallwayScene();
+    }
+
+    function initThreeEngine() {
+      if (renderer) return;
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 100);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      window.addEventListener('pointerdown', on3DPointerDown);
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function clearScene() {
+      while (scene.children.length > 0) {
+        scene.remove(scene.children[0]);
+      }
+      interactiveObjects = [];
+      scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
+      dirLight.position.set(4, 10, 6);
+      scene.add(dirLight);
+    }
+
+    function createSignTexture(title, subtitle) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 502, 150);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 55);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(subtitle, 256, 112);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createDoorScoreboardTexture(room, roomEntries) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 420;
+      canvas.height = 490;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 420, 490);
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, 406, 476);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(14, 14, 392, 66);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`BẢNG ĐIỂM PHÒNG 0${room.id + 1}`, 210, 55);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 19px sans-serif';
+      const shortName = appState.profile.name.length > 22
+        ? appState.profile.name.slice(0, 22) + '...'
+        : appState.profile.name;
+      ctx.fillText(`HV: ${shortName}`, 210, 114);
+
+      ctx.fillStyle = roomEntries.length > 0 ? '#15803d' : '#64748b';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(`Số lần đã thi: ${roomEntries.length} lần`, 210, 152);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(30, 172);
+      ctx.lineTo(390, 172);
+      ctx.stroke();
+
+      if (roomEntries.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'italic 22px sans-serif';
+        ctx.fillText('Chưa có lượt làm bài', 210, 240);
+        ctx.font = '19px sans-serif';
+        ctx.fillText('Chạm cửa gỗ để vào thi', 210, 280);
+      } else {
+        ctx.textAlign = 'left';
+        const displayList = roomEntries.slice(-5);
+        displayList.forEach((entry, i) => {
+          const rec = entry.record;
+          const roomAttemptIndex = roomEntries.indexOf(entry) + 1;
+          const yPos = 210 + i * 38;
+          ctx.fillStyle = '#1e293b';
+          ctx.font = 'bold 21px sans-serif';
+          ctx.fillText(`• Lần ${roomAttemptIndex}:`, 34, yPos);
+
+          ctx.fillStyle = rec.score >= 5 ? '#16a34a' : '#dc2626';
+          ctx.fillText(`${rec.score} điểm (${rec.correct}/30)`, 145, yPos);
+        });
+      }
+
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(24, 418, 372, 48);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👆 Chạm bảng để đọc chi tiết', 210, 449);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function buildHallwayScene() {
+      currentView = 'hallway';
+      isSeated = false;
+      clearScene();
+      updateHudDisplay();
+      scene.background = new THREE.Color(0xe2e8f0);
+
+      document.getElementById('btn-back-hall').style.display = 'none';
+      document.getElementById('room-prompt').style.display = 'none';
+      document.getElementById('hallway-doors-ui').style.display = 'block';
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(26, 14),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(26, 5.2, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+      );
+      wall.position.set(0, 2.6, -3);
+      scene.add(wall);
+
+      const doorContainer = document.getElementById('door-list-buttons');
+      doorContainer.innerHTML = '';
+
+      EXAM_ROOMS.forEach((room, idx) => {
+        const xPos = (idx - 2) * 3.8;
+        const roomEntries = getRoomHistoryEntries(room);
+
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.55, 2.6, 0.15),
+          new THREE.MeshStandardMaterial({ color: 0x92400e })
+        );
+        door.position.set(xPos - 0.45, 1.3, -2.8);
+        door.userData = { type: 'door', roomIndex: idx };
+        scene.add(door);
+        interactiveObjects.push(door);
+
+        const signTex = createSignTexture(`PHÒNG 0${idx + 1} (${room.code})`, room.name);
+        const sign = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 0.72, 0.1),
+          new THREE.MeshBasicMaterial({ map: signTex })
+        );
+        sign.position.set(xPos, 3.15, -2.75);
+        scene.add(sign);
+
+        const boardScoreTex = createDoorScoreboardTexture(room, roomEntries);
+        const doorScoreBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25, 1.48, 0.08),
+          new THREE.MeshBasicMaterial({ map: boardScoreTex })
+        );
+        doorScoreBoard.position.set(xPos + 1.05, 1.62, -2.76);
+        doorScoreBoard.userData = { type: 'door_scoreboard', roomIndex: idx };
+        scene.add(doorScoreBoard);
+        interactiveObjects.push(doorScoreBoard);
+
+        let attemptsDetailText = 'Chưa vào phòng này (0 lần)';
+        if (roomEntries.length > 0) {
+          const scoresList = roomEntries
+            .map((e, rIdx) => `Lần ${rIdx + 1}: <b>${e.record.score}đ</b>`)
+            .join(' • ');
+          attemptsDetailText = `Đã thi: <b>${roomEntries.length} lần</b> (${scoresList})`;
+        }
+
+        const chip = document.createElement('div');
+        chip.className = 'door-chip';
+        chip.innerHTML = `
+          <div class="door-chip-main" onclick="enterExamRoom(${idx})">
+            <div>🚪 Phòng 0${idx + 1}: <b>${room.name}</b> (${room.code})</div>
+            <div class="door-score-summary">${attemptsDetailText}</div>
+          </div>
+          <div class="door-chip-actions">
+            <button class="chip-btn-board" onclick="openDoorScoreModal(${idx})">📋 Bảng điểm</button>
+            <button class="chip-btn-enter" onclick="enterExamRoom(${idx})">Vào ➔</button>
+          </div>
+        `;
+        doorContainer.appendChild(chip);
+      });
+
+      const avatar = createCharacterMesh(appState.profile.gender, false);
+      avatar.position.set(0, 0, 2.7);
+      scene.add(avatar);
+
+      camera.position.set(0, 2.6, 6.8);
+      camera.lookAt(0, 1.65, -2.8);
+    }
+
+    function returnToHallway() {
+      if (isExamRunning) return;
+      buildHallwayScene();
+    }
+
+    function openDoorScoreModal(roomIndex) {
+      const room = EXAM_ROOMS[roomIndex];
+      const roomEntries = getRoomHistoryEntries(room);
+      const bdayStr = formatBirthdayVN(appState.profile.birthday);
+
+      document.getElementById('door-board-title').innerText =
+        `📋 Bảng Điểm Phòng 0${room.id + 1}: ${room.name}`;
+
+      document.getElementById('door-board-student').innerHTML = `
+        <div class="st-name">🎓 Học viên: ${appState.profile.name} (${bdayStr})</div>
+        <div class="st-detail">Đề thi phòng này: <b>${room.code}</b> • Số điện thoại: ${appState.profile.phone}</div>
+      `;
+
+      const count = roomEntries.length;
+      const highest = count > 0 ? Math.max(...roomEntries.map(e => e.record.score)) : 0;
+      const avg = count > 0
+        ? (roomEntries.reduce((sum, e) => sum + e.record.score, 0) / count).toFixed(1)
+        : 0;
+
+      document.getElementById('door-board-stats').innerHTML = `
+        <div class="stat-pill">
+          <div class="num" style="color:#1d4ed8;">${count} lần</div>
+          <div class="lbl">Số lần đã thi</div>
+        </div>
+        <div class="stat-pill">
+          <div class="num" style="color:#16a34a;">${count > 0 ? highest + ' đ' : '--'}</div>
+          <div class="lbl">Điểm cao nhất</div>
+        </div>
+        <div class="stat-pill">
+          <div class="num" style="color:#0f172a;">${count > 0 ? avg + ' đ' : '--'}</div>
+          <div class="lbl">Điểm trung bình</div>
+        </div>
+      `;
+
+      const recordsEl = document.getElementById('door-board-records');
+      if (count === 0) {
+        recordsEl.innerHTML = `
+          <div style="text-align:center; padding:18px 10px; background:#f8fafc; border-radius:10px; color:#64748b; font-size:14px;">
+            Học viên <b>${appState.profile.name}</b> chưa vào phòng này lần nào.<br>
+            Nhấn nút <b>"Vào Phòng Thi Này"</b> bên dưới để bắt đầu làm bài!
+          </div>
+        `;
+      } else {
+        recordsEl.innerHTML = roomEntries.map((entry, idxInRoom) => {
+          const rec = entry.record;
+          const answeredCount = rec.answersLog ? rec.answersLog.length : 0;
+          const reviewBtn = answeredCount > 0
+            ? `<button class="btn-review-attempt" onclick="closeDoorScoreModal(); startReviewAttempt(${entry.globalIdx});">🔍 Coi Lại Bài Làm Lần ${idxInRoom + 1} (${answeredCount} câu)</button>`
+            : `<div style="font-size:11px; color:#94a3b8; margin-top:4px;">(Chưa làm câu nào)</div>`;
+
+          return `
+            <div class="history-item">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#1e3a8a;">Lần thi thứ ${idxInRoom + 1} tại phòng này</span>
+                <span style="color:${rec.score >= 5 ? '#16a34a' : '#dc2626'}; font-size:16px; font-weight:800;">${rec.score} / 10 điểm</span>
+              </div>
+              <div style="font-size:13px; color:#334155; margin-top:4px;">
+                Kết quả: Đúng <b>${rec.correct}/${rec.total}</b> câu • Trạng thái: ${rec.note}
+              </div>
+              ${reviewBtn}
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('btn-enter-from-board').onclick = () => {
+        closeDoorScoreModal();
+        enterExamRoom(roomIndex);
+      };
+
+      document.getElementById('door-board-modal').style.display = 'flex';
+    }
+
+    function closeDoorScoreModal() {
+      document.getElementById('door-board-modal').style.display = 'none';
+    }
+
+    function enterExamRoom(roomIndex) {
+      selectedRoom = EXAM_ROOMS[roomIndex];
+      currentView = 'room';
+      isSeated = false;
+      clearScene();
+      scene.background = new THREE.Color(0xdbeafe);
+
+      document.getElementById('hallway-doors-ui').style.display = 'none';
+      document.getElementById('btn-back-hall').style.display = 'inline-block';
+      document.getElementById('room-prompt').style.display = 'block';
+      document.getElementById('btn-start-exam').style.display = 'none';
+
+      const roomEntries = getRoomHistoryEntries(selectedRoom);
+      document.getElementById('room-prompt-text').innerHTML = 
+        `Bạn đã vào phòng <b>"${selectedRoom.name}"</b> (${selectedRoom.code}) — Bạn đã thi phòng này <b>${roomEntries.length} lần</b>.<br>Chạm vào <b>ghế màu xanh còn trống</b> để ngồi vào bàn!`;
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      const boardTex = createSignTexture(
+        `PHÒNG THI: ${selectedRoom.name.toUpperCase()}`,
+        `${selectedRoom.code} - THỜI GIAN LÀM BÀI: 45 PHÚT`
+      );
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(7.5, 2.4, 0.15),
+        new THREE.MeshBasicMaterial({ map: boardTex })
+      );
+      board.position.set(0, 2.3, -6.5);
+      scene.add(board);
+
+      let seatCounter = 1;
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 2; col++) {
+          const x = (col === 0) ? -2.2 : 2.2;
+          const z = -4.0 + row * 2.1;
+          const isOccupied = OCCUPIED_SEATS.includes(seatCounter);
+          createDeskSet(x, z, seatCounter, isOccupied);
+          seatCounter++;
+        }
+      }
+
+      studentAvatar = createCharacterMesh(appState.profile.gender, false);
+      studentAvatar.position.set(0, 0, 6.8);
+      scene.add(studentAvatar);
+
+      camera.position.set(0, 4.8, 9.2);
+      camera.lookAt(0, 1.2, -2);
+    }
+
+    function createCharacterMesh(gender, isSeatedPose) {
+      const group = new THREE.Group();
+      const shirtColor = gender === 'male' ? 0x2563eb : 0xec4899;
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.32, 0.85, 16),
+        new THREE.MeshStandardMaterial({ color: shirtColor })
+      );
+      body.position.y = 0.82;
+      group.add(body);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a })
+      );
+      head.position.y = 1.48;
+      group.add(head);
+
+      if (isSeatedPose) group.position.y = -0.22;
+      return group;
+    }
+
+    function createDeskSet(x, z, seatNum, isOccupied) {
+      const group = new THREE.Group();
+
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 0.1, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0x92400e })
+      );
+      desk.position.set(0, 0.88, -0.45);
+      group.add(desk);
+
+      const paper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.02, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0xfcfaf2 })
+      );
+      paper.position.set(0, 0.94, -0.4);
+      group.add(paper);
+
+      const chair = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.12, 0.85),
+        new THREE.MeshStandardMaterial({ color: isOccupied ? 0x94a3b8 : 0x3b82f6 })
+      );
+      chair.position.set(0, 0.52, 0.3);
+      chair.userData = { type: 'chair', seatNum, isOccupied, targetX: x, targetZ: z + 0.3 };
+      group.add(chair);
+      interactiveObjects.push(chair);
+
+      if (isOccupied) {
+        const classmate = createCharacterMesh(seatNum % 2 === 0 ? 'female' : 'male', true);
+        classmate.position.set(x, -0.22, z + 0.3);
+        scene.add(classmate);
+      }
+
+      group.position.set(x, 0, z);
+      scene.add(group);
+    }
+
+    function on3DPointerDown(event) {
+      if (isExamRunning || event.target.tagName === 'BUTTON') return;
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects);
+
+      if (hits.length > 0) {
+        const objData = hits[0].object.userData;
+
+        if (currentView === 'hallway' && objData.type === 'door') {
+          enterExamRoom(objData.roomIndex);
+        } else if (currentView === 'hallway' && objData.type === 'door_scoreboard') {
+          openDoorScoreModal(objData.roomIndex);
+        } else if (currentView === 'room' && objData.type === 'chair') {
+          if (objData.isOccupied) {
+            alert(`Bàn số 0${objData.seatNum} đã có bạn khác ngồi rồi! Hãy chọn chiếc ghế màu xanh còn trống.`);
+            return;
+          }
+          sitAtDesk(objData);
+        }
+      }
+    }
+
+    function sitAtDesk(chairData) {
+      isSeated = true;
+      currentSeatNum = chairData.seatNum;
+      const seatLabel = currentSeatNum < 10 ? `0${currentSeatNum}` : `${currentSeatNum}`;
+
+      gsap.to(studentAvatar.position, {
+        x: chairData.targetX,
+        y: -0.22,
+        z: chairData.targetZ,
+        duration: 0.9
+      });
+
+      gsap.to(camera.position, {
+        x: chairData.targetX,
+        y: 2.05,
+        z: chairData.targetZ + 1.65,
+        duration: 1.1,
+        onUpdate: () => camera.lookAt(chairData.targetX, 0.95, chairData.targetZ - 0.8)
+      });
+
+      document.getElementById('room-prompt-text').innerHTML = 
+        `Bạn đã ngồi vào <b>Bàn số ${seatLabel}</b>. Đề thi <b>${selectedRoom.code} (30 câu - 45 phút)</b> đã sẵn sàng trên bàn!`;
+      document.getElementById('btn-start-exam').style.display = 'block';
+    }
+
+    // =========================================================================
+    // PHẦN 5: HỆ THỐNG THI 30 CÂU & ĐỒNG HỒ ĐẾM NGƯỢC 45 PHÚT
+    // =========================================================================
+    let examQuestions = [];
+    let currentQIndex = 0;
+    let selectedOptionIndex = null;
+    let correctAnswersCount = 0;
+    let currentAttemptNumber = 1;
+    let currentAnswersLog = [];
+    let examTimerInterval = null;
+    let remainingSeconds = EXAM_DURATION_SECONDS;
+    const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+    function startRoomExam() {
+      if (!isSeated || !selectedRoom) {
+        alert("Vui lòng chọn ghế trống để ngồi vào bàn trước!");
+        return;
+      }
+
+      examQuestions = selectedRoom.questions;
+      currentQIndex = 0;
+      correctAnswersCount = 0;
+      selectedOptionIndex = null;
+      currentAnswersLog = [];
+      currentAttemptNumber = appState.history.length + 1;
+      isExamRunning = true;
+      remainingSeconds = EXAM_DURATION_SECONDS;
+
+      appState.activeAttempt = {
+        attemptNum: currentAttemptNumber,
+        roomId: selectedRoom.id,
+        roomName: `${selectedRoom.code} - ${selectedRoom.name}`,
+        correctCount: 0,
+        answersLog: []
+      };
+      saveStorage(appState);
+
+      const seatLabel = currentSeatNum < 10 ? `0${currentSeatNum}` : `${currentSeatNum}`;
+      const bdayStr = formatBirthdayVN(appState.profile.birthday);
+
+      document.getElementById('exam-screen').style.display = 'flex';
+      document.getElementById('exam-mode-controls').style.display = 'flex';
+      document.getElementById('review-mode-controls').style.display = 'none';
+      document.getElementById('review-stamp').style.display = 'none';
+
+      document.getElementById('board-room-name').innerText = `🏫 ${selectedRoom.name} (${selectedRoom.code})`;
+      document.getElementById('exam-timer-display').innerText = `⏱ Còn lại: 45:00`;
+      document.getElementById('exam-timer-display').style.color = '#fde047';
+      document.getElementById('board-announcement').innerText = 
+        `📢 Thời gian làm bài 45 phút. Chúc ${appState.profile.name} (${bdayStr}) - Bàn ${seatLabel} làm bài tốt!`;
+      document.getElementById('paper-student-info').innerText = 
+        `${appState.profile.name} (${bdayStr}) | Lần thi: ${currentAttemptNumber}`;
+      document.getElementById('paper-seat-label').innerText = `Bàn số ${seatLabel}`;
+      document.getElementById('watermark-text').innerText = 
+        `${appState.profile.name.toUpperCase()} (${bdayStr})`;
+
+      startExamClock();
+      renderCurrentQuestion();
+    }
+
+    function startExamClock() {
+      clearInterval(examTimerInterval);
+      examTimerInterval = setInterval(() => {
+        if (!isExamRunning) return;
+        remainingSeconds--;
+
+        const displaySec = Math.max(0, remainingSeconds);
+        const mins = Math.floor(displaySec / 60);
+        const secs = displaySec % 60;
+        const mm = mins < 10 ? `0${mins}` : `${mins}`;
+        const ss = secs < 10 ? `0${secs}` : `${secs}`;
+        const timerEl = document.getElementById('exam-timer-display');
+        timerEl.innerText = `⏱ Còn lại: ${mm}:${ss}`;
+
+        if (remainingSeconds <= 300) {
+          timerEl.style.color = '#fca5a5';
+        }
+
+        const elapsed = EXAM_DURATION_SECONDS - remainingSeconds;
+        if (elapsed === 1800) {
+          document.getElementById('board-announcement').innerText = 
+            `🔔 THÔNG BÁO: Số bàn 01 đã nộp bài sau 30 phút làm bài!`;
+        } else if (elapsed === 2100) {
+          document.getElementById('board-announcement').innerText = 
+            `🔔 THÔNG BÁO: Số bàn 03 đã nộp bài sau 35 phút làm bài!`;
+        } else if (elapsed === 2400) {
+          document.getElementById('board-announcement').innerText = 
+            `⚠️ LƯU Ý: Chỉ còn 05 phút nữa hết giờ! Số bàn 06 đã nộp bài.`;
+        } else if (elapsed === 2580) {
+          document.getElementById('board-announcement').innerText = 
+            `⚠️ Còn 02 phút cuối! Số bàn 08 đã nộp bài.`;
+        }
+
+        if (remainingSeconds <= 0) {
+          clearInterval(examTimerInterval);
+          alert("⏰ ĐÃ HẾT 45 PHÚT LÀM BÀI! Hệ thống tự động thu bài và chấm điểm.");
+          finalizeExam('Hết giờ (45 phút)');
+        }
+      }, 1000);
+    }
+
+    function renderCurrentQuestion() {
+      const qObj = examQuestions[currentQIndex];
+      selectedOptionIndex = null;
+
+      const sheet = document.getElementById('exam-paper-sheet');
+      sheet.classList.add('page-flip');
+      setTimeout(() => sheet.classList.remove('page-flip'), 180);
+
+      const pMeta = PART_INFO[qObj.part];
+      document.getElementById('paper-part-title').innerText = pMeta.badge;
+      document.getElementById('q-instruction-text').innerText = pMeta.desc;
+      document.getElementById('q-progress').innerText = `Câu ${currentQIndex + 1}/30`;
+      document.getElementById('question-content').innerHTML = qObj.q;
+
+      const btnNext = document.getElementById('btn-next-q');
+      btnNext.innerText = (currentQIndex === 29) ? "Nộp Bài Thi ✔" : "Sang Câu Tiếp Theo ➔";
+
+      const mcqBox = document.getElementById('options-container');
+      const gapBox = document.getElementById('gap-fill-container');
+
+      if (qObj.type === 'mcq') {
+        mcqBox.style.display = 'flex';
+        gapBox.style.display = 'none';
+        mcqBox.innerHTML = '';
+
+        qObj.opts.forEach((optHtml, idx) => {
+          const row = document.createElement('div');
+          row.className = 'option-row';
+          row.innerHTML = `
+            <div class="bubble-circle">${OPTION_LETTERS[idx]}</div>
+            <div class="option-label">${optHtml}</div>
+          `;
+          row.onclick = () => {
+            selectedOptionIndex = idx;
+            document.querySelectorAll('.option-row').forEach(r => r.classList.remove('selected'));
+            row.classList.add('selected');
+          };
+          mcqBox.appendChild(row);
+        });
+      } else {
+        mcqBox.style.display = 'none';
+        gapBox.style.display = 'block';
+        const inp = document.getElementById('gap-answer-input');
+        inp.value = '';
+        setTimeout(() => inp.focus(), 100);
+      }
+    }
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .replace(/’/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function recordCurrentAnswer() {
+      const qObj = examQuestions[currentQIndex];
+
+      if (qObj.type === 'mcq') {
+        const isCorrect = (selectedOptionIndex === qObj.ans);
+        if (isCorrect) correctAnswersCount++;
+
+        currentAnswersLog.push({
+          qNumber: currentQIndex + 1,
+          part: qObj.part,
+          type: 'mcq',
+          q: qObj.q,
+          opts: qObj.opts,
+          userAns: selectedOptionIndex,
+          correctAns: qObj.ans,
+          isCorrect
+        });
+      } else {
+        const rawUserText = document.getElementById('gap-answer-input').value.trim();
+        const normUser = normalizeText(rawUserText);
+        const isCorrect = qObj.accepted.some(acc => normalizeText(acc) === normUser);
+        if (isCorrect) correctAnswersCount++;
+
+        currentAnswersLog.push({
+          qNumber: currentQIndex + 1,
+          part: qObj.part,
+          type: 'gap',
+          q: qObj.q,
+          userText: rawUserText || "(Bỏ trống)",
+          correctText: qObj.accepted.join('  hoặc  '),
+          isCorrect
+        });
+      }
+
+      if (appState.activeAttempt) {
+        appState.activeAttempt.correctCount = correctAnswersCount;
+        appState.activeAttempt.answersLog = currentAnswersLog;
+        saveStorage(appState);
+      }
+    }
+
+    function nextQuestion() {
+      const qObj = examQuestions[currentQIndex];
+
+      if (qObj.type === 'mcq' && selectedOptionIndex === null) {
+        alert("Vui lòng tô chọn 1 đáp án A, B, C hoặc D!");
+        return;
+      }
+      if (qObj.type === 'gap') {
+        const val = document.getElementById('gap-answer-input').value.trim();
+        if (!val) {
+          alert("Vui lòng nhập dạng đúng của động từ vào ô trống!");
+          return;
+        }
+      }
+
+      recordCurrentAnswer();
+
+      if (currentQIndex >= 29) {
+        finalizeExam('Hoàn thành');
+      } else {
+        currentQIndex++;
+        renderCurrentQuestion();
+      }
+    }
+
+    function confirmFinishExam() {
+      if (confirm("Bạn có chắc muốn nộp bài ngay bây giờ? Điểm sẽ tính trên số câu đã làm đúng.")) {
+        const qObj = examQuestions[currentQIndex];
+        if (qObj.type === 'mcq' && selectedOptionIndex !== null) {
+          recordCurrentAnswer();
+        } else if (qObj.type === 'gap' && document.getElementById('gap-answer-input').value.trim() !== '') {
+          recordCurrentAnswer();
+        }
+        finalizeExam('Nộp sớm');
+      }
+    }
+
+    function finalizeExam(statusNote) {
+      isExamRunning = false;
+      clearInterval(examTimerInterval);
+
+      const totalQ = 30;
+      const finalScore = Math.round((correctAnswersCount / totalQ) * 10 * 10) / 10;
+
+      appState.history.push({
+        attempt: currentAttemptNumber,
+        roomId: selectedRoom.id,
+        roomName: `${selectedRoom.code} - ${selectedRoom.name}`,
+        correct: correctAnswersCount,
+        total: totalQ,
+        score: finalScore,
+        note: statusNote,
+        answersLog: currentAnswersLog
+      });
+      appState.activeAttempt = null;
+      saveStorage(appState);
+
+      document.getElementById('exam-screen').style.display = 'none';
+      updateHudDisplay();
+      openHistoryModal();
+    }
+
+    // =========================================================================
+    // PHẦN 6: COI LẠI BÀI ĐÃ LÀM
+    // =========================================================================
+    let reviewLogList = [];
+    let reviewIndex = 0;
+
+    function startReviewAttempt(historyIdx) {
+      const record = appState.history[historyIdx];
+      if (!record || !record.answersLog || record.answersLog.length === 0) {
+        alert("Lượt thi này chưa trả lời câu nào nên không có dữ liệu xem lại!");
+        return;
+      }
+
+      reviewLogList = record.answersLog;
+      reviewIndex = 0;
+      const bdayStr = formatBirthdayVN(appState.profile.birthday);
+
+      closeHistoryModal();
+      document.getElementById('exam-screen').style.display = 'flex';
+      document.getElementById('exam-mode-controls').style.display = 'none';
+      document.getElementById('review-mode-controls').style.display = 'flex';
+      document.getElementById('review-stamp').style.display = 'block';
+
+      document.getElementById('board-room-name').innerText = `🔍 COI LẠI BÀI: ${record.roomName}`;
+      document.getElementById('exam-timer-display').innerText = `Điểm: ${record.score}/10`;
+      document.getElementById('board-announcement').innerText = 
+        `Thí sinh: ${appState.profile.name} (${bdayStr}) — Đúng ${record.correct}/${record.total} câu`;
+      document.getElementById('paper-student-info').innerText = 
+        `${appState.profile.name} (${bdayStr}) | Lần thi: ${record.attempt}`;
+      document.getElementById('paper-footer-hint').innerText = '✓ Xanh: Đáp án chuẩn | ✗ Đỏ: Bạn làm sai';
+
+      renderReviewQuestion();
+    }
+
+    function renderReviewQuestion() {
+      const item = reviewLogList[reviewIndex];
+      const pMeta = PART_INFO[item.part];
+
+      document.getElementById('paper-part-title').innerText = pMeta.badge;
+      document.getElementById('q-instruction-text').innerText = pMeta.desc;
+      document.getElementById('q-progress').innerText = `Đã làm ${reviewIndex + 1}/${reviewLogList.length}`;
+      document.getElementById('question-content').innerHTML = item.q;
+
+      const stamp = document.getElementById('review-stamp');
+      if (item.isCorrect) {
+        stamp.innerText = '✓ CHÍNH XÁC';
+        stamp.style.color = '#16a34a';
+        stamp.style.borderColor = '#16a34a';
+        stamp.style.background = 'rgba(220, 252, 231, 0.95)';
+      } else {
+        stamp.innerText = '✗ SAI RỒI';
+        stamp.style.color = '#dc2626';
+        stamp.style.borderColor = '#dc2626';
+        stamp.style.background = 'rgba(254, 226, 226, 0.95)';
+      }
+
+      const mcqBox = document.getElementById('options-container');
+      const gapBox = document.getElementById('gap-fill-container');
+
+      if (item.type === 'mcq') {
+        mcqBox.style.display = 'flex';
+        gapBox.style.display = 'none';
+        mcqBox.innerHTML = '';
+
+        item.opts.forEach((optHtml, idx) => {
+          const row = document.createElement('div');
+          row.className = 'option-row';
+          row.style.cursor = 'default';
+
+          let badge = OPTION_LETTERS[idx];
+          let note = '';
+
+          if (idx === item.correctAns) {
+            row.classList.add('review-correct');
+            badge = '✓';
+            note = ' <span style="font-size:11px; color:#15803d;">(Đáp án đúng)</span>';
+          } else if (idx === item.userAns && !item.isCorrect) {
+            row.classList.add('review-wrong');
+            badge = '✗';
+            note = ' <span style="font-size:11px; color:#b91c1c;">(Bạn đã chọn)</span>';
+          }
+
+          row.innerHTML = `
+            <div class="bubble-circle">${badge}</div>
+            <div class="option-label">${optHtml}${note}</div>
+          `;
+          mcqBox.appendChild(row);
+        });
+      } else {
+        mcqBox.style.display = 'flex';
+        gapBox.style.display = 'none';
+        mcqBox.innerHTML = `
+          <div class="option-row ${item.isCorrect ? 'review-correct' : 'review-wrong'}" style="cursor:default;">
+            <div class="bubble-circle">${item.isCorrect ? '✓' : '✗'}</div>
+            <div class="option-label">Bạn đã điền: <b>${item.userText}</b></div>
+          </div>
+          <div class="option-row review-correct" style="cursor:default;">
+            <div class="bubble-circle">✓</div>
+            <div class="option-label">Đáp án chuẩn: <b>${item.correctText}</b></div>
+          </div>
+        `;
+      }
+    }
+
+    function prevReviewQuestion() {
+      if (reviewIndex > 0) {
+        reviewIndex--;
+        renderReviewQuestion();
+      }
+    }
+
+    function nextReviewQuestion() {
+      if (reviewIndex < reviewLogList.length - 1) {
+        reviewIndex++;
+        renderReviewQuestion();
+      } else {
+        alert("Bạn đã xem đến câu cuối cùng của bài làm này!");
+      }
+    }
+
+    function exitReviewMode() {
+      document.getElementById('exam-screen').style.display = 'none';
+      openHistoryModal();
+    }
+
+    // =========================================================================
+    // PHẦN 7: BẢNG ĐIỂM & KHÔI PHỤC DỮ LIỆU GHI DANH
+    // =========================================================================
+    function renderStudentBannerHTML() {
+      const name = appState.profile.name || 'Chưa nhập tên';
+      const bdayStr = formatBirthdayVN(appState.profile.birthday);
+      const phone = appState.profile.phone || '---';
+      return `
+        <div class="st-name">🎓 Học viên: ${name} (${bdayStr})</div>
+        <div class="st-detail">SĐT: ${phone} • Tổng số lần đã thi: <b>${appState.history.length} lần</b></div>
+      `;
+    }
+
+    function renderHistoryHTML() {
+      if (appState.history.length === 0) {
+        return '<p style="text-align:center; color:#64748b; font-size:14px;">Chưa có lịch sử làm bài thi nào.</p>';
+      }
+      return appState.history.map((item, idx) => {
+        const count = item.answersLog ? item.answersLog.length : 0;
+        const btnHTML = count > 0
+          ? `<button class="btn-review-attempt" onclick="startReviewAttempt(${idx})">🔍 Coi Lại Bài Đã Làm (${count} câu đã làm)</button>`
+          : `<div style="font-size:11px; color:#94a3b8; margin-top:4px;">(Chưa làm câu nào)</div>`;
+
+        return `
+          <div class="history-item">
+            <div style="color:#1d4ed8; font-size:13px; margin-bottom:2px;">[${item.roomName}]</div>
+            <div>Thi lần ${item.attempt}: Đúng ${item.correct}/${item.total} câu — Đạt <span style="color:#dc2626; font-size:15px;">${item.score} điểm</span></div>
+            <div style="font-size:12px; color:#64748b; font-weight:normal; margin-top:3px;">
+              Trạng thái: ${item.note}
+            </div>
+            ${btnHTML}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openHistoryModal() {
+      document.getElementById('history-student-banner').innerHTML = renderStudentBannerHTML();
+      document.getElementById('history-list').innerHTML = renderHistoryHTML();
+      document.getElementById('history-modal').style.display = 'flex';
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('history-modal').style.display = 'none';
+      if (currentView === 'hallway' && renderer) {
+        buildHallwayScene();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (appState.profile.name) document.getElementById('reg-name').value = appState.profile.name;
+      if (appState.profile.phone) document.getElementById('reg-phone').value = appState.profile.phone;
+      if (appState.profile.birthday) document.getElementById('reg-birthday').value = appState.profile.birthday;
+
+      if (appState.history.length > 0) {
+        document.getElementById('previous-records-preview').innerHTML =
+          `<div class="student-score-banner">${renderStudentBannerHTML()}</div>` +
+          `<div style="font-size:13px; font-weight:bold; margin-bottom:6px;">Lịch sử điểm đã lưu trên máy:</div>` +
+          renderHistoryHTML();
+      }
+    });
+  </script>
+</body>
+</html>
